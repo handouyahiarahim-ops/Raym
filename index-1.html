@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AtelierPro</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a6fc4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="AtelierPro">
+<link rel="apple-touch-icon" href="icon.svg">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f8f8f6;--bg2:#fff;--bg3:#f2f1ee;
+  --text:#1a1a18;--text2:#6b6b67;--text3:#9b9b97;
+  --border:#e2e1de;--border2:#cecdc9;
+  --accent:#1a6fc4;--accent2:#0f4d8e;--accent-light:#e6f1fb;
+  --green:#3b6d11;--green-bg:#eaf3de;
+  --amber:#854f0b;--amber-bg:#faeeda;
+  --red:#a32d2d;--red-bg:#fcebeb;
+  --radius:8px;--radius-lg:12px;
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;font-size:13px;color:var(--text);background:var(--bg);height:100vh;overflow:hidden;}
+
+/* SETUP */
+#setup-screen{display:none;align-items:center;justify-content:center;height:100vh;background:linear-gradient(135deg,#f0f4ff,#e8f4f0);flex-direction:column;}
+.setup-box{background:#fff;border-radius:var(--radius-lg);padding:32px;width:500px;max-width:96vw;box-shadow:0 4px 24px rgba(0,0,0,0.1);}
+.setup-logo{text-align:center;margin-bottom:20px;}
+.setup-logo h1{font-size:22px;font-weight:700;color:var(--accent);}
+.setup-logo p{font-size:12px;color:var(--text2);margin-top:4px;}
+.info-box{background:var(--accent-light);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px;font-size:12px;color:#185fa5;line-height:1.7;}
+.info-box strong{font-weight:600;}
+.setup-label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:5px;}
+#fb-config-input{width:100%;padding:10px;border:1px solid var(--border2);border-radius:var(--radius);font-size:11px;font-family:monospace;resize:vertical;color:var(--text);}
+.setup-err{font-size:12px;text-align:center;min-height:20px;margin:8px 0;font-weight:500;}
+.setup-skip{text-align:center;margin-top:10px;font-size:11px;color:var(--text2);}
+.setup-skip a{color:var(--accent);cursor:pointer;text-decoration:underline;}
+
+/* LOGIN */
+#login-screen{display:none;align-items:center;justify-content:center;height:100vh;background:linear-gradient(135deg,#f0f4ff,#e8f4f0);}
+.login-box{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:40px;width:360px;max-width:96vw;box-shadow:0 4px 24px rgba(0,0,0,0.08);}
+.login-logo{text-align:center;margin-bottom:28px;}
+.login-logo .logo-icon{width:52px;height:52px;background:var(--accent);border-radius:14px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;}
+.login-logo h1{font-size:24px;font-weight:700;color:var(--accent);}
+.login-logo p{font-size:12px;color:var(--text2);margin-top:4px;}
+.fg{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;}
+.fg label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;}
+.fg input{padding:10px 12px;border:1px solid var(--border2);border-radius:var(--radius);font-size:13px;font-family:inherit;color:var(--text);}
+.fg input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(26,111,196,.1);}
+.l-err{color:var(--red);font-size:12px;text-align:center;min-height:18px;margin-bottom:6px;}
+.l-hint{font-size:11px;color:var(--text3);text-align:center;margin-top:14px;line-height:1.6;}
+.l-hint strong{color:var(--text2);}
+
+/* APP */
+#app-screen{display:none;height:100vh;flex-direction:column;}
+.topbar{height:52px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#fff;flex-shrink:0;}
+.app-brand{display:flex;align-items:center;gap:10px;}
+.brand-icon{width:30px;height:30px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;}
+.brand-name{font-size:15px;font-weight:700;color:var(--text);}
+.top-nav{display:flex;gap:2px;margin-left:16px;}
+.tnav{padding:6px 11px;border-radius:var(--radius);cursor:pointer;font-size:12px;color:var(--text2);border:none;background:none;font-family:inherit;transition:all .12s;font-weight:500;}
+.tnav:hover{background:var(--bg3);color:var(--text);}
+.tnav.active{background:var(--accent-light);color:var(--accent);font-weight:600;}
+.top-right{display:flex;align-items:center;gap:6px;}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#ccc;flex-shrink:0;}
+.sync-dot.ok{background:#639922;}
+.sync-dot.err{background:var(--red);}
+.sync-dot.sync{background:#ef9f27;animation:pulse .8s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.user-chip{display:flex;align-items:center;gap:7px;padding:3px 10px 3px 3px;border:1px solid var(--border);border-radius:99px;}
+.user-av{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+.user-nm{font-size:12px;font-weight:500;color:var(--text2);}
+.content-area{flex:1;overflow-y:auto;padding:20px 22px;background:var(--bg);}
+.page{display:none;}
+.page.active{display:block;}
+.btn{padding:7px 14px;border-radius:var(--radius);border:1px solid var(--border2);background:#fff;cursor:pointer;font-size:12px;color:var(--text);font-family:inherit;font-weight:500;transition:all .12s;display:inline-flex;align-items:center;gap:5px;}
+.btn:hover{background:var(--bg3);}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+.btn-primary:hover{background:var(--accent2);border-color:var(--accent2);}
+.btn-sm{padding:5px 10px;font-size:11px;}
+.btn-danger{color:var(--red);border-color:transparent;}
+.btn-danger:hover{background:var(--red-bg);}
+.btn-outline{background:transparent;}
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);}
+.card-pad{padding:16px;}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.stat-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 18px;}
+.stat-label{font-size:11px;color:var(--text2);font-weight:500;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em;}
+.stat-val{font-size:26px;font-weight:700;line-height:1;}
+.stat-sub{font-size:10px;color:var(--text3);margin-top:5px;}
+.sv-blue{color:var(--accent);} .sv-green{color:var(--green);} .sv-amber{color:var(--amber);}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{text-align:left;padding:10px 12px;font-weight:600;font-size:11px;color:var(--text2);border-bottom:1px solid var(--border);background:var(--bg3);text-transform:uppercase;letter-spacing:.04em;}
+td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:#f9f9f7;}
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:99px;font-size:10px;font-weight:600;}
+.b-blue{background:var(--accent-light);color:var(--accent);}
+.b-green{background:var(--green-bg);color:var(--green);}
+.b-amber{background:var(--amber-bg);color:var(--amber);}
+.b-gray{background:#f1efe8;color:#5f5e5a;}
+.b-red{background:var(--red-bg);color:var(--red);}
+.prog{height:5px;background:var(--bg3);border-radius:99px;overflow:hidden;margin-top:3px;}
+.pf{height:100%;border-radius:99px;}
+.pf-g{background:#639922;} .pf-a{background:#ef9f27;} .pf-r{background:#e24b4a;}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:500;}
+.overlay.open{display:flex;}
+.modal{background:#fff;border-radius:var(--radius-lg);border:1px solid var(--border);width:640px;max-width:96vw;max-height:88vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,.15);}
+.mh{padding:18px 22px 14px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.mh h3{font-size:15px;font-weight:600;}
+.mb{padding:20px 22px;}
+.mf{padding:14px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;background:var(--bg3);border-radius:0 0 var(--radius-lg) var(--radius-lg);}
+.xbtn{background:none;border:none;font-size:18px;cursor:pointer;color:var(--text2);line-height:1;padding:2px 6px;border-radius:4px;}
+.xbtn:hover{background:var(--bg3);}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.fgi{display:flex;flex-direction:column;gap:5px;}
+.fgi.full{grid-column:1/-1;}
+.fgi label{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;}
+.fgi input,.fgi select,.fgi textarea{padding:8px 10px;border:1px solid var(--border2);border-radius:var(--radius);font-size:12px;font-family:inherit;color:var(--text);}
+.fgi input:focus,.fgi select:focus,.fgi textarea:focus{outline:none;border-color:var(--accent);}
+.fgi textarea{resize:vertical;}
+.sz-box{background:var(--bg3);border-radius:var(--radius);padding:14px;margin-top:6px;}
+.sz-type-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.szt{padding:4px 12px;border-radius:99px;border:1px solid var(--border2);cursor:pointer;font-size:11px;font-weight:500;background:#fff;transition:all .12s;}
+.szt.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.sz-grid{display:grid;gap:8px;}
+.sz-item{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.sz-item .sz-lbl{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;}
+.sz-item input{width:56px;text-align:center;padding:6px 4px;font-size:13px;font-weight:600;border:1px solid var(--border2);border-radius:var(--radius);}
+.prod-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 18px;margin-bottom:12px;}
+.pv-wrap{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.pv-item{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;min-width:64px;background:var(--bg3);}
+.pv-item .pv-lbl{font-size:10px;font-weight:700;color:var(--text2);}
+.pv-item input{width:52px;text-align:center;padding:4px;font-size:12px;border:1px solid var(--border2);border-radius:4px;}
+.chart-wrap{display:flex;align-items:flex-end;gap:6px;height:130px;padding-top:8px;}
+.bar-col{display:flex;flex-direction:column;align-items:center;flex:1;height:100%;justify-content:flex-end;gap:4px;}
+.bar{width:100%;border-radius:4px 4px 0 0;min-height:3px;background:var(--accent);opacity:.8;}
+.search-row{display:flex;gap:8px;margin-bottom:14px;align-items:center;}
+.search-row input{flex:1;padding:8px 12px;border:1px solid var(--border2);border-radius:var(--radius);font-size:12px;font-family:inherit;}
+.rq-row td{background:#fdf3e3!important;}
+.sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.sec-title{font-size:14px;font-weight:600;}
+.empty{text-align:center;padding:32px;color:var(--text3);font-size:12px;}
+.two-col{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;}
+.mobile-nav{display:none;padding:8px 12px;gap:6px;overflow-x:auto;border-bottom:1px solid var(--border);background:#fff;flex-shrink:0;}
+@media(max-width:860px){
+  .stats-grid{grid-template-columns:repeat(2,1fr);}
+  .two-col{grid-template-columns:1fr;}
+  .top-nav{display:none;}
+  .mobile-nav{display:flex;}
+}
+@media print{.no-print{display:none!important;}}
+</style>
+</head>
+<body>
+
+<!-- ===== SETUP FIREBASE ===== -->
+<div id="setup-screen">
+  <div class="setup-box">
+    <div class="setup-logo">
+      <div style="font-size:36px;margin-bottom:8px;">✂</div>
+      <h1>AtelierPro</h1>
+      <p>Configuration de la synchronisation cloud</p>
+    </div>
+    <div class="info-box">
+      <strong>📋 Comment obtenir la configuration Firebase :</strong><br>
+      1. Allez sur <strong>console.firebase.google.com</strong> → Créez un projet gratuit<br>
+      2. Cliquez <strong>Ajouter une application Web</strong> (&lt;/&gt;)<br>
+      3. Copiez le bloc <code>firebaseConfig = {...}</code> et collez-le ci-dessous<br>
+      4. Dans <strong>Firestore Database</strong> → Règles → collez les règles du guide
+    </div>
+    <label class="setup-label">Configuration Firebase (copiez-collez depuis Firebase)</label>
+    <textarea id="fb-config-input" rows="9" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "monprojet.firebaseapp.com",
+  "projectId": "monprojet",
+  "storageBucket": "monprojet.appspot.com",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456789:web:abc123"
+}'></textarea>
+    <div class="setup-err" id="setup-err"></div>
+    <button class="btn btn-primary" style="width:100%;padding:11px;font-size:14px;margin-top:4px;" onclick="testAndConnect()">🔗 Connecter au cloud</button>
+    <div class="setup-skip"><a onclick="skipCloud()">Utiliser sans cloud (données locales seulement)</a></div>
+  </div>
+</div>
+
+<!-- ===== LOGIN ===== -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="logo-icon">✂</div>
+      <h1>AtelierPro</h1>
+      <p>Gestion des Ordres de Fabrication</p>
+    </div>
+    <div class="fg"><label>Identifiant</label><input type="text" id="l-user" placeholder="admin" autocomplete="username"></div>
+    <div class="fg"><label>Mot de passe</label><input type="password" id="l-pass" placeholder="••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="l-err" id="l-err"></div>
+    <button class="btn btn-primary" style="width:100%;padding:11px;font-size:14px;" onclick="doLogin()">Connexion</button>
+    <div class="l-hint"><strong>admin</strong> / 1234 &nbsp;·&nbsp; <strong>chef</strong> / atelier25</div>
+  </div>
+</div>
+
+<!-- ===== APP ===== -->
+<div id="app-screen">
+  <div class="topbar no-print">
+    <div class="app-brand">
+      <div class="brand-icon">✂</div>
+      <span class="brand-name">AtelierPro</span>
+      <nav class="top-nav">
+        <button class="tnav active" onclick="showPage('dashboard')">Tableau de bord</button>
+        <button class="tnav" onclick="showPage('commandes')">Commandes</button>
+        <button class="tnav" onclick="showPage('production')">Production</button>
+        <button class="tnav" onclick="showPage('reliquats')">Reliquats</button>
+        <button class="tnav" onclick="showPage('articles')">Articles</button>
+        <button class="tnav" onclick="showPage('clients')">Clients</button>
+        <button class="tnav" onclick="showPage('analyse')">Analyses</button>
+        <button class="tnav" onclick="showPage('parametres')">⚙ Paramètres</button>
+      </nav>
+    </div>
+    <div class="top-right">
+      <div class="sync-dot" id="sync-dot" title="Statut synchronisation"></div>
+      <span id="sync-lbl" style="font-size:10px;color:var(--text3);">local</span>
+      <button class="btn btn-sm btn-outline" onclick="exportJSON()">⬇ Backup</button>
+      <button class="btn btn-sm btn-outline" onclick="document.getElementById('imp-f').click()">⬆ Importer</button>
+      <input type="file" id="imp-f" style="display:none" accept=".json" onchange="importJSON(event)">
+      <button class="btn btn-sm btn-outline" onclick="reconfig()" title="Reconfigurer Firebase">☁</button>
+      <div class="user-chip">
+        <div class="user-av" id="u-av">A</div>
+        <span class="user-nm" id="u-nm">admin</span>
+      </div>
+      <button class="btn btn-sm btn-danger" onclick="doLogout()">Déconnexion</button>
+    </div>
+  </div>
+
+  <div class="mobile-nav no-print">
+    <button class="tnav active" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="tnav" onclick="showPage('commandes')">Commandes</button>
+    <button class="tnav" onclick="showPage('production')">Production</button>
+    <button class="tnav" onclick="showPage('reliquats')">Reliquats</button>
+    <button class="tnav" onclick="showPage('articles')">Articles</button>
+    <button class="tnav" onclick="showPage('clients')">Clients</button>
+    <button class="tnav" onclick="showPage('analyse')">Analyses</button>
+    <button class="tnav" onclick="showPage('parametres')">⚙</button>
+  </div>
+
+  <div class="content-area">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Commandes actives</div><div class="stat-val sv-blue" id="s-enc">0</div><div class="stat-sub">en cours + attente</div></div>
+        <div class="stat-card"><div class="stat-label">Pièces produites</div><div class="stat-val sv-green" id="s-prd">0</div><div class="stat-sub">total validé</div></div>
+        <div class="stat-card"><div class="stat-label">Reliquats</div><div class="stat-val sv-amber" id="s-rlq">0</div><div class="stat-sub">pièces restantes</div></div>
+        <div class="stat-card"><div class="stat-label">CA ce mois (DA)</div><div class="stat-val sv-green" id="s-ca">0</div><div class="stat-sub" id="s-ca-lbl">—</div></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div style="padding:14px 16px 0;" class="sec-hd"><span class="sec-title">Dernières commandes</span><button class="btn btn-sm" onclick="showPage('commandes')">Voir tout →</button></div>
+          <table><thead><tr><th>N° OF</th><th>Client</th><th>Article</th><th>Avancement</th><th>Statut</th></tr></thead><tbody id="dash-tbl"></tbody></table>
+        </div>
+        <div class="card card-pad">
+          <div class="sec-title" style="margin-bottom:12px;">CA mensuel (DA)</div>
+          <div class="chart-wrap" id="dash-chart"></div>
+          <div style="display:flex;gap:4px;margin-top:6px;" id="dash-lbl"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMMANDES -->
+    <div id="page-commandes" class="page">
+      <div class="search-row">
+        <input type="text" placeholder="🔍 Rechercher OF, client, article..." id="cmd-q" oninput="filterTbl('cmd-q','cmd-tbl')">
+        <button class="btn btn-primary btn-sm" onclick="openNewCmd()">+ Nouveau OF</button>
+        <button class="btn btn-sm" onclick="exportAllPDF()">🖨 Export PDF</button>
+      </div>
+      <div class="card">
+        <table><thead><tr><th>N° OF</th><th>Date</th><th>Client</th><th>Article</th><th>Type</th><th>Total</th><th>Produit</th><th>Avancement</th><th>Statut</th><th>Actions</th></tr></thead>
+        <tbody id="cmd-tbl"></tbody></table>
+      </div>
+    </div>
+
+    <!-- PRODUCTION -->
+    <div id="page-production" class="page">
+      <div style="display:flex;gap:8px;margin-bottom:14px;align-items:center;">
+        <select id="prod-f" onchange="renderProd()" style="padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius);font-size:12px;font-family:inherit;background:#fff;">
+          <option value="all">Toutes les commandes</option>
+          <option value="actif">En cours / Attente</option>
+        </select>
+        <span style="font-size:11px;color:var(--text2);">Saisir les quantités produites puis valider</span>
+      </div>
+      <div id="prod-list"></div>
+    </div>
+
+    <!-- RELIQUATS -->
+    <div id="page-reliquats" class="page">
+      <div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:12px;color:var(--text2);">Quantités commandées non encore produites.</span>
+        <button class="btn btn-sm" onclick="printReliquats()">🖨 Imprimer</button>
+      </div>
+      <div class="card">
+        <table><thead><tr><th>N° OF</th><th>Client</th><th>Article</th><th>Taille</th><th>Commandé</th><th>Produit</th><th>Reliquat</th><th>Statut</th></tr></thead>
+        <tbody id="rlq-tbl"></tbody></table>
+      </div>
+    </div>
+
+    <!-- ARTICLES -->
+    <div id="page-articles" class="page">
+      <div class="search-row">
+        <input type="text" placeholder="🔍 Rechercher article..." id="art-q" oninput="filterTbl('art-q','art-tbl')">
+        <button class="btn btn-primary btn-sm" onclick="openModal('m-art');clearArt()">+ Nouvel article</button>
+      </div>
+      <div class="card">
+        <table><thead><tr><th>Référence</th><th>Désignation</th><th>Catégorie</th><th>Type taille</th><th>Prix (DA)</th><th>Actions</th></tr></thead>
+        <tbody id="art-tbl"></tbody></table>
+      </div>
+    </div>
+
+    <!-- CLIENTS -->
+    <div id="page-clients" class="page">
+      <div class="search-row">
+        <input type="text" placeholder="🔍 Rechercher client..." id="cli-q" oninput="filterTbl('cli-q','cli-tbl')">
+        <button class="btn btn-primary btn-sm" onclick="openModal('m-cli');clearCli()">+ Nouveau client</button>
+      </div>
+      <div class="card">
+        <table><thead><tr><th>Code</th><th>Nom</th><th>Téléphone</th><th>Ville</th><th>Wilaya</th><th>Commandes</th><th>CA (DA)</th><th>Actions</th></tr></thead>
+        <tbody id="cli-tbl"></tbody></table>
+      </div>
+    </div>
+
+    <!-- ANALYSE -->
+    <div id="page-analyse" class="page">
+      <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;align-items:flex-end;">
+        <div class="fgi"><label>Période</label>
+          <select id="an-per" onchange="renderAnalyse()" style="padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius);font-size:12px;font-family:inherit;background:#fff;">
+            <option value="3">3 mois</option><option value="6">6 mois</option><option value="12" selected>12 mois</option><option value="all">Tout</option>
+          </select>
+        </div>
+        <div class="fgi"><label>Regrouper par</label>
+          <select id="an-grp" onchange="renderAnalyse()" style="padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius);font-size:12px;font-family:inherit;background:#fff;">
+            <option value="mois">Mois</option><option value="client">Client</option><option value="article">Article</option>
+          </select>
+        </div>
+        <button class="btn btn-sm" onclick="printAnalyse()">🖨 Imprimer</button>
+      </div>
+      <div class="stats-grid" id="an-stats"></div>
+      <div class="two-col">
+        <div class="card card-pad">
+          <div class="sec-title" style="margin-bottom:12px;" id="an-ch-title">CA par période</div>
+          <div class="chart-wrap" id="an-chart" style="height:150px;"></div>
+          <div style="display:flex;gap:4px;margin-top:8px;flex-wrap:wrap;" id="an-lbl"></div>
+        </div>
+        <div class="card">
+          <div style="padding:14px 16px 0;" class="sec-hd"><span class="sec-title" id="an-t-title">Détail</span></div>
+          <table><thead><tr><th id="an-c1">Période</th><th>CA (DA)</th><th>Cmds</th><th>Pièces</th><th>Reliquats</th></tr></thead>
+          <tbody id="an-tbl"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PARAMETRES -->
+    <div id="page-parametres" class="page">
+      <div class="card card-pad" style="margin-bottom:16px;">
+        <div class="sec-hd" style="margin-bottom:16px;">
+          <div>
+            <div class="sec-title">Groupes de tailles</div>
+            <div style="font-size:11px;color:var(--text2);margin-top:2px;">Personnalisez les tailles de chaque groupe.</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openAddGroup()">+ Nouveau groupe</button>
+        </div>
+        <div id="sz-groups-list"></div>
+      </div>
+      <div class="card card-pad">
+        <div class="sec-title" style="margin-bottom:12px;">Connexion cloud</div>
+        <div id="cloud-status-box"></div>
+        <div style="margin-top:12px;display:flex;gap:8px;">
+          <button class="btn btn-sm btn-primary" onclick="reconfig()">🔄 Reconfigurer Firebase</button>
+          <button class="btn btn-sm btn-danger" onclick="disconnectCloud()">Déconnecter le cloud</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODALS -->
+<!-- COMMANDE -->
+<div class="overlay" id="m-cmd">
+  <div class="modal">
+    <div class="mh"><h3 id="m-cmd-t">Nouveau OF</h3><button class="xbtn" onclick="closeModal('m-cmd')">✕</button></div>
+    <div class="mb">
+      <div class="form-grid">
+        <div class="fgi"><label>N° OF *</label><input type="text" id="f-of"></div>
+        <div class="fgi"><label>Date commande</label><input type="date" id="f-date"></div>
+        <div class="fgi"><label>Client *</label><select id="f-cli"><option value="">-- Sélectionner --</option></select></div>
+        <div class="fgi"><label>Article *</label><select id="f-art" onchange="onArtChange()"><option value="">-- Sélectionner --</option></select></div>
+        <div class="fgi"><label>Prix unitaire (DA)</label><input type="number" id="f-prix" min="0"></div>
+        <div class="fgi"><label>Date livraison</label><input type="date" id="f-liv"></div>
+        <div class="fgi full">
+          <label>Quantités par taille</label>
+          <div class="sz-box">
+            <div class="sz-type-tabs" id="sz-type-tabs"></div>
+            <div id="sz-wrap"></div>
+          </div>
+        </div>
+        <div class="fgi full"><label>Observations</label><textarea id="f-obs" rows="2" placeholder="Notes, couleur, tissu..."></textarea></div>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-sm" onclick="closeModal('m-cmd')">Annuler</button>
+      <button class="btn btn-primary btn-sm" onclick="saveCmd()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ARTICLE -->
+<div class="overlay" id="m-art">
+  <div class="modal" style="max-width:460px;">
+    <div class="mh"><h3>Article</h3><button class="xbtn" onclick="closeModal('m-art')">✕</button></div>
+    <div class="mb">
+      <div class="form-grid">
+        <div class="fgi"><label>Référence *</label><input type="text" id="a-ref" placeholder="ART-001"></div>
+        <div class="fgi"><label>Catégorie</label>
+          <select id="a-cat"><option>Chemise</option><option>Pantalon</option><option>Veste</option><option>Robe</option><option>Jupe</option><option>Djellaba</option><option>Burnous</option><option>Ensemble</option><option>Autre</option></select>
+        </div>
+        <div class="fgi full"><label>Désignation *</label><input type="text" id="a-des"></div>
+        <div class="fgi"><label>Prix unitaire (DA)</label><input type="number" id="a-prix" min="0"></div>
+        <div class="fgi"><label>Type taille par défaut</label><select id="a-szt"></select></div>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-sm" onclick="closeModal('m-art')">Annuler</button>
+      <button class="btn btn-primary btn-sm" onclick="saveArt()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- CLIENT -->
+<div class="overlay" id="m-cli">
+  <div class="modal" style="max-width:460px;">
+    <div class="mh"><h3>Client</h3><button class="xbtn" onclick="closeModal('m-cli')">✕</button></div>
+    <div class="mb">
+      <div class="form-grid">
+        <div class="fgi"><label>Code *</label><input type="text" id="c-code" placeholder="CLI-001"></div>
+        <div class="fgi"><label>Téléphone</label><input type="text" id="c-tel"></div>
+        <div class="fgi full"><label>Nom / Raison sociale *</label><input type="text" id="c-nom"></div>
+        <div class="fgi"><label>Ville</label><input type="text" id="c-ville"></div>
+        <div class="fgi"><label>Wilaya</label><input type="text" id="c-wilaya"></div>
+        <div class="fgi full"><label>Adresse</label><textarea id="c-adr" rows="2"></textarea></div>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-sm" onclick="closeModal('m-cli')">Annuler</button>
+      <button class="btn btn-primary btn-sm" onclick="saveCli()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- VIEW CMD -->
+<div class="overlay" id="m-view">
+  <div class="modal">
+    <div class="mh"><h3 id="view-t">Bon de commande</h3><button class="xbtn" onclick="closeModal('m-view')">✕</button></div>
+    <div class="mb" id="view-body"></div>
+    <div class="mf">
+      <button class="btn btn-sm" onclick="closeModal('m-view')">Fermer</button>
+      <button class="btn btn-primary btn-sm" onclick="printCmd()">🖨 Imprimer / PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM -->
+<div class="overlay" id="m-confirm">
+  <div class="modal" style="max-width:380px;">
+    <div class="mh"><h3>Confirmation</h3><button class="xbtn" onclick="closeModal('m-confirm')">✕</button></div>
+    <div class="mb">
+      <div style="display:flex;align-items:flex-start;gap:14px;">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--red-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;">⚠️</div>
+        <p id="confirm-msg" style="font-size:13px;line-height:1.6;padding-top:6px;"></p>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-sm" onclick="closeModal('m-confirm')">Annuler</button>
+      <button class="btn btn-sm" id="confirm-ok-btn" style="background:var(--red);color:#fff;border-color:var(--red);">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOUVEAU GROUPE TAILLE -->
+<div class="overlay" id="m-grp">
+  <div class="modal" style="max-width:460px;">
+    <div class="mh"><h3 id="m-grp-t">Nouveau groupe de tailles</h3><button class="xbtn" onclick="closeModal('m-grp')">✕</button></div>
+    <div class="mb">
+      <div class="fgi" style="margin-bottom:14px;"><label>Nom du groupe *</label><input type="text" id="grp-nom" placeholder="ex: Femme, Homme, Bébé..."></div>
+      <div class="fgi"><label>Tailles (séparées par des virgules)</label>
+        <input type="text" id="grp-tailles" placeholder="ex: XS, S, M, L, XL ou 36, 38, 40, 42">
+        <span style="font-size:10px;color:var(--text3);margin-top:2px;">Tapez chaque taille séparée par une virgule</span>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-sm" onclick="closeModal('m-grp')">Annuler</button>
+      <button class="btn btn-primary btn-sm" onclick="saveGroup()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== FIREBASE =====
+let _fdb = null;
+let _unsubscribe = null;
+
+function getFbConfig(){ try{ return JSON.parse(localStorage.getItem('fb_config')||'null'); }catch(e){ return null; } }
+
+async function initFirebase(config){
+  try{
+    if(firebase.apps.length){ await firebase.app().delete(); }
+    firebase.initializeApp(config);
+    _fdb = firebase.firestore();
+    _fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+    await _fdb.collection('atelierpro').doc('main').get();
+    localStorage.setItem('fb_config', JSON.stringify(config));
+    setSyncStatus('ok','☁ Connecté');
+    return {ok:true};
+  }catch(e){
+    setSyncStatus('err','⚠ Erreur');
+    return {ok:false, err:e.message};
+  }
+}
+
+async function loadFromFirestore(){
+  if(!_fdb) return false;
+  try{
+    const snap = await _fdb.collection('atelierpro').doc('main').get();
+    if(snap.exists){
+      const d = snap.data();
+      DB = { articles:d.articles||[], clients:d.clients||[], commandes:d.commandes||[], nextId:d.nextId||{art:1,cli:1,cmd:1} };
+      if(d._szConfig){ SZ = d._szConfig; saveSZ(SZ); }
+      try{ localStorage.setItem('atelierpro_v2', JSON.stringify(DB)); }catch(e){}
+      return true;
+    } else {
+      // First time - upload default data
+      const def = defaultDB();
+      DB = def;
+      await _fdb.collection('atelierpro').doc('main').set({...DB, _szConfig:SZ});
+      return true;
+    }
+  }catch(e){ console.warn('Firestore load error:', e); return false; }
+}
+
+function setupRealtimeSync(){
+  if(!_fdb) return;
+  if(_unsubscribe) _unsubscribe();
+  _unsubscribe = _fdb.collection('atelierpro').doc('main').onSnapshot(snap=>{
+    if(!snap.exists) return;
+    const d = snap.data();
+    if(!d._updated || d._updated === _lastSave) return;
+    DB = { articles:d.articles||[], clients:d.clients||[], commandes:d.commandes||[], nextId:d.nextId||DB.nextId };
+    if(d._szConfig){ SZ = d._szConfig; saveSZ(SZ); }
+    try{ localStorage.setItem('atelierpro_v2', JSON.stringify(DB)); }catch(e){}
+    if(currentUser) refreshCurrentPage();
+    setSyncStatus('ok','☁ Synchronisé');
+  }, err=>{ setSyncStatus('err','⚠ Hors ligne'); });
+}
+
+let _lastSave = 0;
+function saveDB(db){
+  DB = db;
+  try{ localStorage.setItem('atelierpro_v2', JSON.stringify(db)); }catch(e){}
+  if(_fdb){
+    setSyncStatus('sync','↻ Sync...');
+    _lastSave = Date.now();
+    _fdb.collection('atelierpro').doc('main').set({...db, _szConfig:SZ, _updated:_lastSave})
+      .then(()=>setSyncStatus('ok','☁ Synchronisé'))
+      .catch(()=>setSyncStatus('err','⚠ Erreur sync'));
+  }
+}
+
+function setSyncStatus(state, label){
+  const dot = document.getElementById('sync-dot');
+  const lbl = document.getElementById('sync-lbl');
+  if(dot){ dot.className='sync-dot'+(state?' '+state:''); }
+  if(lbl){ lbl.textContent = label; }
+}
+
+async function testAndConnect(){
+  const raw = document.getElementById('fb-config-input').value.trim();
+  const errEl = document.getElementById('setup-err');
+  errEl.style.color=var(--text2);
+  errEl.textContent = '⏳ Connexion en cours...';
+  let config;
+  try{
+    let text = raw.replace(/const\s+\w+\s*=\s*/,'').replace(/;\s*$/,'').trim();
+    if(!text.startsWith('{')) text = '{'+text;
+    if(!text.endsWith('}')) text = text+'}';
+    text = text.replace(/(\w+)\s*:/g,'"$1":').replace(/,\s*}/g,'}').replace(/,\s*]/g,']');
+    config = JSON.parse(text);
+  }catch(e){
+    errEl.style.color='#a32d2d';
+    errEl.textContent = '⚠️ Format invalide. Collez le JSON complet depuis Firebase Console.';
+    return;
+  }
+  const result = await initFirebase(config);
+  if(result.ok){
+    errEl.style.color='#3b6d11';
+    errEl.textContent = '✅ Connexion réussie !';
+    await loadFromFirestore();
+    setupRealtimeSync();
+    setTimeout(()=>{
+      document.getElementById('setup-screen').style.display='none';
+      document.getElementById('login-screen').style.display='flex';
+    }, 800);
+  } else {
+    errEl.style.color='#a32d2d';
+    errEl.textContent = '❌ ' + result.err;
+  }
+}
+
+function skipCloud(){
+  localStorage.setItem('fb_skip','1');
+  DB = getDB();
+  setSyncStatus('','💾 Local');
+  document.getElementById('setup-screen').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+}
+
+function reconfig(){
+  customConfirm('Reconfigurer la connexion Firebase ?', ()=>{
+    localStorage.removeItem('fb_config');
+    localStorage.removeItem('fb_skip');
+    location.reload();
+  }, 'Reconfigurer');
+}
+
+function disconnectCloud(){
+  customConfirm('Déconnecter le cloud ? Les données restent en local.', ()=>{
+    if(_unsubscribe) _unsubscribe();
+    _fdb = null;
+    localStorage.removeItem('fb_config');
+    localStorage.setItem('fb_skip','1');
+    setSyncStatus('','💾 Local');
+    renderParametres();
+  }, 'Déconnecter');
+}
+
+// ===== TAILLES =====
+const SZ_DEFAULT = {
+  standard: ['XS','S','M','L','XL','XXL'],
+  enfant:   ['2ans','3ans','4ans','6ans','8ans','10ans','12ans','14ans'],
+  numerique:['38','40','42','44','46','48','50'],
+  mesure:   ['T1','T2','T3','T4','T5','T6']
+};
+function getSZ(){ try{ const d=localStorage.getItem('atelierpro_sz'); if(d) return JSON.parse(d); }catch(e){} return JSON.parse(JSON.stringify(SZ_DEFAULT)); }
+function saveSZ(sz){ try{ localStorage.setItem('atelierpro_sz',JSON.stringify(sz)); }catch(e){} }
+let SZ = getSZ();
+
+// ===== USERS =====
+const USERS = { admin:{pass:'1234',role:'Administrateur'}, chef:{pass:'atelier25',role:'Chef atelier'} };
+let currentUser = null;
+let editCmdId = null;
+let currentSzType = 'standard';
+let currentViewId = null;
+let _confirmCallback = null;
+
+function customConfirm(msg, onOk, okLabel='Supprimer'){
+  document.getElementById('confirm-msg').textContent = msg;
+  const btn = document.getElementById('confirm-ok-btn');
+  btn.textContent = okLabel;
+  _confirmCallback = onOk;
+  btn.onclick = ()=>{ closeModal('m-confirm'); if(_confirmCallback) _confirmCallback(); };
+  openModal('m-confirm');
+}
+
+// ===== DB =====
+function getDB(){ try{ const d=localStorage.getItem('atelierpro_v2'); if(d) return JSON.parse(d); }catch(e){} return defaultDB(); }
+function defaultDB(){
+  return {
+    articles:[
+      {id:1,ref:'ART-001',designation:'Chemise homme classique',categorie:'Chemise',prix:2800,sztype:'standard'},
+      {id:2,ref:'ART-002',designation:'Pantalon cargo femme',categorie:'Pantalon',prix:3500,sztype:'numerique'},
+      {id:3,ref:'ART-003',designation:'Veste blazer mixte',categorie:'Veste',prix:5200,sztype:'standard'},
+      {id:4,ref:'ART-004',designation:'Djellaba enfant brodée',categorie:'Djellaba',prix:1800,sztype:'enfant'},
+    ],
+    clients:[
+      {id:1,code:'CLI-001',nom:'Boutique El Djazair',tel:'0550112233',ville:'Alger',wilaya:'Alger',adr:''},
+      {id:2,code:'CLI-002',nom:'Mode Oran Fashion',tel:'0661445566',ville:'Oran',wilaya:'Oran',adr:''},
+      {id:3,code:'CLI-003',nom:'Textile Constantine',tel:'0770223344',ville:'Constantine',wilaya:'Constantine',adr:''},
+    ],
+    commandes:[
+      {id:1,of:'OF-2025-001',date:'2025-01-10',livDate:'2025-02-01',clientId:1,articleId:1,prix:2800,sztype:'standard',tailles:{XS:20,S:40,M:60,L:40,XL:20,XXL:10},produit:{XS:20,S:40,M:60,L:40,XL:20,XXL:10},obs:''},
+      {id:2,of:'OF-2025-002',date:'2025-02-05',livDate:'2025-03-10',clientId:2,articleId:2,prix:3500,sztype:'numerique',tailles:{'38':0,'40':30,'42':50,'44':50,'46':30,'48':0,'50':0},produit:{'38':0,'40':30,'42':50,'44':40,'46':20,'48':0,'50':0},obs:''},
+      {id:3,of:'OF-2025-003',date:'2025-03-15',livDate:'2025-04-15',clientId:3,articleId:3,prix:5200,sztype:'standard',tailles:{XS:0,S:10,M:25,L:25,XL:10,XXL:5},produit:{XS:0,S:0,M:0,L:0,XL:0,XXL:0},obs:'Urgent'},
+    ],
+    nextId:{art:5,cli:4,cmd:4}
+  };
+}
+let DB = getDB();
+
+// ===== HELPERS =====
+function gCli(id){ return DB.clients.find(c=>c.id==id)||{nom:'—',code:'—'}; }
+function gArt(id){ return DB.articles.find(a=>a.id==id)||{designation:'—',ref:'—',prix:0}; }
+function totT(t){ return Object.values(t||{}).reduce((s,v)=>s+(+v||0),0); }
+function statut(c){ const t=totT(c.tailles),p=totT(c.produit); if(p===0) return 'en attente'; if(p>=t) return 'livré'; return 'en cours'; }
+function bdg(s){ const m={'livré':'b-green','en cours':'b-blue','en attente':'b-gray','reliquat':'b-amber'}; return `<span class="badge ${m[s]||'b-gray'}">${s}</span>`; }
+function pct(c){ const t=totT(c.tailles); return t>0?Math.round((totT(c.produit)/t)*100):0; }
+function pfCl(p){ return p>=100?'pf-g':p>50?'pf-a':'pf-r'; }
+function szName(k){ const d={standard:'Standard',enfant:'Enfant',numerique:'Numérique',mesure:'Mesure'}; return d[k]||(k.charAt(0).toUpperCase()+k.slice(1).replace(/_/g,' ')); }
+function refreshCurrentPage(){ const a=document.querySelector('.page.active'); if(!a) return; const p=a.id.replace('page-',''); ({dashboard:renderDashboard,commandes:renderCommandes,production:renderProd,reliquats:renderReliquats,articles:renderArticles,clients:renderClients,analyse:renderAnalyse,parametres:renderParametres})[p]?.(); }
+
+// ===== AUTH =====
+function doLogin(){
+  const u=document.getElementById('l-user').value.trim();
+  const p=document.getElementById('l-pass').value;
+  if(USERS[u]&&USERS[u].pass===p){
+    currentUser={name:u,role:USERS[u].role};
+    document.getElementById('l-err').textContent='';
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('app-screen').style.display='flex';
+    document.getElementById('u-av').textContent=u[0].toUpperCase();
+    document.getElementById('u-nm').textContent=u+' ('+USERS[u].role+')';
+    refreshSzTabs(); renderDashboard();
+  } else {
+    document.getElementById('l-err').textContent='Identifiant ou mot de passe incorrect.';
+  }
+}
+function doLogout(){
+  currentUser=null;
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('app-screen').style.display='none';
+  document.getElementById('l-pass').value='';
+}
+
+// ===== NAV =====
+function showPage(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tnav').forEach(x=>x.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.querySelectorAll('.tnav').forEach(x=>{ if(x.getAttribute('onclick')?.includes("'"+p+"'")) x.classList.add('active'); });
+  ({dashboard:renderDashboard,commandes:renderCommandes,production:renderProd,reliquats:renderReliquats,articles:renderArticles,clients:renderClients,analyse:renderAnalyse,parametres:renderParametres})[p]?.();
+}
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('open'); }));
+
+// ===== TAILLE INPUTS =====
+function setSzType(type, vals={}){
+  currentSzType=type;
+  document.querySelectorAll('.szt').forEach(t=>t.classList.toggle('active',t.dataset.t===type));
+  const sizes=SZ[type]||SZ.standard;
+  const cols=Math.min(sizes.length,6);
+  document.getElementById('sz-wrap').innerHTML=`<div class="sz-grid" style="grid-template-columns:repeat(${cols},1fr);">${sizes.map(sz=>`<div class="sz-item"><span class="sz-lbl">${sz}</span><input type="number" min="0" placeholder="0" id="sz-${sz.replace(/\s/g,'_')}" value="${vals[sz]||0}"></div>`).join('')}</div>`;
+}
+function getSzVals(){ const sizes=SZ[currentSzType]||SZ.standard; const res={}; sizes.forEach(sz=>{ const el=document.getElementById('sz-'+sz.replace(/\s/g,'_')); res[sz]=el?parseInt(el.value)||0:0; }); return res; }
+function refreshSzTabs(){
+  const div=document.getElementById('sz-type-tabs');
+  if(div) div.innerHTML=Object.keys(SZ).map(k=>`<span class="szt${k===currentSzType?' active':''}" data-t="${k}" onclick="setSzType('${k}')">${szName(k)}</span>`).join('');
+  const sel=document.getElementById('a-szt');
+  if(sel){ const cur=sel.value; sel.innerHTML=Object.keys(SZ).map(k=>`<option value="${k}"${k===cur?' selected':''}>${szName(k)}</option>`).join(''); }
+}
+
+// ===== DASHBOARD =====
+function renderDashboard(){
+  const enc=DB.commandes.filter(c=>statut(c)!=='livré').length;
+  const prd=DB.commandes.reduce((s,c)=>s+totT(c.produit),0);
+  const rlq=DB.commandes.reduce((s,c)=>s+Object.keys(c.tailles).reduce((r,sz)=>r+Math.max(0,(c.tailles[sz]||0)-(c.produit[sz]||0)),0),0);
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth();
+  const caMois=DB.commandes.filter(c=>{ const d=new Date(c.date); return d.getFullYear()===y&&d.getMonth()===m; }).reduce((s,c)=>s+totT(c.produit)*c.prix,0);
+  document.getElementById('s-enc').textContent=enc;
+  document.getElementById('s-prd').textContent=prd.toLocaleString('fr-DZ');
+  document.getElementById('s-rlq').textContent=rlq.toLocaleString('fr-DZ');
+  document.getElementById('s-ca').textContent=(caMois/1000).toFixed(0)+'k';
+  document.getElementById('s-ca-lbl').textContent=now.toLocaleDateString('fr-DZ',{month:'long',year:'numeric'});
+  const recent=[...DB.commandes].reverse().slice(0,6);
+  document.getElementById('dash-tbl').innerHTML=recent.length?recent.map(c=>{
+    const p=pct(c);
+    return `<tr><td><strong>${c.of}</strong></td><td>${gCli(c.clientId).nom}</td><td>${gArt(c.articleId).ref}</td><td style="min-width:80px;">${p}%<div class="prog"><div class="pf ${pfCl(p)}" style="width:${p}%"></div></div></td><td>${bdg(statut(c))}</td></tr>`;
+  }).join(''):'<tr><td colspan="5" class="empty">Aucune commande</td></tr>';
+  renderBarChart('dash-chart','dash-lbl',6);
+}
+
+function renderBarChart(cId,lId,months){
+  const now=new Date();
+  const data=[];
+  for(let i=months-1;i>=0;i--){
+    const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+    const ca=DB.commandes.filter(c=>{ const cd=new Date(c.date); return cd.getFullYear()===d.getFullYear()&&cd.getMonth()===d.getMonth(); }).reduce((s,c)=>s+totT(c.produit)*c.prix,0);
+    data.push({lbl:d.toLocaleDateString('fr-DZ',{month:'short'}),val:ca});
+  }
+  const mx=Math.max(...data.map(d=>d.val),1);
+  document.getElementById(cId).innerHTML=data.map(d=>{ const p=Math.round((d.val/mx)*100); return `<div class="bar-col"><div style="font-size:10px;font-weight:600;color:var(--text2)">${d.val>0?(d.val/1000).toFixed(0)+'k':''}</div><div class="bar" style="height:${p}%;"></div></div>`; }).join('');
+  document.getElementById(lId).innerHTML=data.map(d=>`<span style="font-size:9px;color:var(--text3);flex:1;text-align:center;">${d.lbl}</span>`).join('');
+}
+
+// ===== COMMANDES =====
+function renderCommandes(){
+  const tbody=document.getElementById('cmd-tbl');
+  if(!DB.commandes.length){ tbody.innerHTML='<tr><td colspan="10" class="empty">Aucune commande.</td></tr>'; return; }
+  tbody.innerHTML=DB.commandes.map(c=>{
+    const p=pct(c),s=statut(c);
+    return `<tr><td><strong>${c.of}</strong></td><td>${c.date}</td><td>${gCli(c.clientId).nom}</td><td>${gArt(c.articleId).designation}</td><td><span class="badge b-gray">${szName(c.sztype)}</span></td><td>${totT(c.tailles).toLocaleString()}</td><td>${totT(c.produit).toLocaleString()}</td><td style="min-width:80px;">${p}%<div class="prog"><div class="pf ${pfCl(p)}" style="width:${p}%"></div></div></td><td>${bdg(s)}</td><td style="white-space:nowrap;display:flex;gap:4px;"><button class="btn btn-sm" onclick="viewCmd(${c.id})">👁</button><button class="btn btn-sm" onclick="editCmd(${c.id})">✏️</button><button class="btn btn-sm btn-danger" onclick="delCmd(${c.id})">✕</button></td></tr>`;
+  }).join('');
+}
+function filterTbl(qId,tblId){ const q=document.getElementById(qId).value.toLowerCase(); document.querySelectorAll('#'+tblId+' tr').forEach(tr=>tr.style.display=tr.textContent.toLowerCase().includes(q)?'':'none'); }
+
+function openNewCmd(){
+  editCmdId=null;
+  document.getElementById('m-cmd-t').textContent='Nouveau OF';
+  const sc=document.getElementById('f-cli'); sc.innerHTML='<option value="">-- Sélectionner --</option>'; DB.clients.forEach(c=>sc.innerHTML+=`<option value="${c.id}">${c.code} — ${c.nom}</option>`);
+  const sa=document.getElementById('f-art'); sa.innerHTML='<option value="">-- Sélectionner --</option>'; DB.articles.forEach(a=>sa.innerHTML+=`<option value="${a.id}">${a.ref} — ${a.designation}</option>`);
+  document.getElementById('f-of').value='OF-'+new Date().getFullYear()+'-'+(String(DB.nextId.cmd).padStart(3,'0'));
+  document.getElementById('f-date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('f-prix').value=''; document.getElementById('f-liv').value=''; document.getElementById('f-obs').value='';
+  currentSzType='standard'; refreshSzTabs(); setSzType('standard');
+  openModal('m-cmd');
+}
+
+function onArtChange(){ const aid=parseInt(document.getElementById('f-art').value); const art=gArt(aid); if(art.prix) document.getElementById('f-prix').value=art.prix; if(art.sztype) setSzType(art.sztype); }
+
+function editCmd(id){
+  const c=DB.commandes.find(x=>x.id===id); if(!c) return;
+  editCmdId=id;
+  document.getElementById('m-cmd-t').textContent='Modifier — '+c.of;
+  const sc=document.getElementById('f-cli'); sc.innerHTML='<option value="">--</option>'; DB.clients.forEach(x=>sc.innerHTML+=`<option value="${x.id}"${x.id===c.clientId?' selected':''}>${x.code} — ${x.nom}</option>`);
+  const sa=document.getElementById('f-art'); sa.innerHTML='<option value="">--</option>'; DB.articles.forEach(a=>sa.innerHTML+=`<option value="${a.id}"${a.id===c.articleId?' selected':''}>${a.ref} — ${a.designation}</option>`);
+  document.getElementById('f-of').value=c.of; document.getElementById('f-date').value=c.date;
+  document.getElementById('f-prix').value=c.prix; document.getElementById('f-liv').value=c.livDate||''; document.getElementById('f-obs').value=c.obs||'';
+  currentSzType=c.sztype||'standard'; refreshSzTabs(); setSzType(currentSzType,c.tailles);
+  openModal('m-cmd');
+}
+
+function saveCmd(){
+  const of=document.getElementById('f-of').value.trim();
+  const clientId=parseInt(document.getElementById('f-cli').value);
+  const articleId=parseInt(document.getElementById('f-art').value);
+  const prix=parseFloat(document.getElementById('f-prix').value)||0;
+  const date=document.getElementById('f-date').value;
+  const livDate=document.getElementById('f-liv').value;
+  const obs=document.getElementById('f-obs').value;
+  if(!of||!clientId||!articleId){ alert('N° OF, Client et Article sont obligatoires.'); return; }
+  const tailles=getSzVals();
+  if(editCmdId){ const c=DB.commandes.find(x=>x.id===editCmdId); if(c) Object.assign(c,{of,clientId,articleId,prix,date,livDate,obs,sztype:currentSzType,tailles}); }
+  else { const produit={}; Object.keys(tailles).forEach(sz=>produit[sz]=0); DB.commandes.push({id:DB.nextId.cmd++,of,date,livDate,clientId,articleId,prix,sztype:currentSzType,tailles,produit,obs}); }
+  saveDB(DB); closeModal('m-cmd'); renderCommandes(); renderDashboard();
+}
+function delCmd(id){ customConfirm('Supprimer définitivement cette commande ?',()=>{ DB.commandes=DB.commandes.filter(c=>c.id!==id); saveDB(DB); renderCommandes(); renderDashboard(); }); }
+
+function viewCmd(id){
+  const c=DB.commandes.find(x=>x.id===id); if(!c) return;
+  currentViewId=id;
+  const cli=gCli(c.clientId),art=gArt(c.articleId),tot=totT(c.tailles),prod=totT(c.produit);
+  const sizes=(SZ[c.sztype]||SZ.standard).filter(sz=>(c.tailles[sz]||0)>0);
+  const rows=sizes.map(sz=>{ const cmd=c.tailles[sz]||0,pr=c.produit[sz]||0,rlq=Math.max(0,cmd-pr); return `<tr${rlq>0?' style="background:#fdf3e3"':''}><td>${sz}</td><td>${cmd}</td><td>${pr}</td><td>${rlq>0?'<span class="badge b-amber">'+rlq+'</span>':'<span class="badge b-green">0</span>'}</td></tr>`; }).join('');
+  document.getElementById('view-t').textContent='Bon de commande — '+c.of;
+  document.getElementById('view-body').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
+      <div style="background:#f9f9f7;padding:10px 12px;border-radius:8px;"><div style="font-size:10px;font-weight:600;color:var(--text2);margin-bottom:3px;text-transform:uppercase">Client</div><div style="font-weight:600">${cli.nom}</div><div style="font-size:11px;color:var(--text2)">${cli.tel||''} ${cli.ville?'— '+cli.ville:''}</div></div>
+      <div style="background:#f9f9f7;padding:10px 12px;border-radius:8px;"><div style="font-size:10px;font-weight:600;color:var(--text2);margin-bottom:3px;text-transform:uppercase">Article</div><div style="font-weight:600">${art.designation}</div><div style="font-size:11px;color:var(--text2)">${art.ref}</div></div>
+      <div style="background:#f9f9f7;padding:10px 12px;border-radius:8px;"><div style="font-size:10px;font-weight:600;color:var(--text2);margin-bottom:3px;text-transform:uppercase">Date commande</div><div style="font-weight:600">${c.date}</div></div>
+      <div style="background:#f9f9f7;padding:10px 12px;border-radius:8px;"><div style="font-size:10px;font-weight:600;color:var(--text2);margin-bottom:3px;text-transform:uppercase">Livraison prévue</div><div style="font-weight:600">${c.livDate||'—'}</div></div>
+      <div style="background:#f9f9f7;padding:10px 12px;border-radius:8px;"><div style="font-size:10px;font-weight:600;color:var(--text2);margin-bottom:3px;text-transform:uppercase">Prix unitaire</div><div style="font-weight:600">${c.prix.toLocaleString('fr-DZ')} DA</div></div>
+      <div style="background:#e8f4e8;padding:10px 12px;border-radius:8px;"><div style="font-size:10px;font-weight:600;color:var(--green);margin-bottom:3px;text-transform:uppercase">Montant total</div><div style="font-weight:700;font-size:16px;color:var(--green)">${(tot*c.prix).toLocaleString('fr-DZ')} DA</div></div>
+    </div>
+    <div style="margin-bottom:10px;">${bdg(statut(c))} <span style="font-size:12px;color:var(--text2)">${prod}/${tot} pcs (${pct(c)}%)</span><div class="prog" style="margin-top:6px;height:8px;"><div class="pf ${pfCl(pct(c))}" style="width:${pct(c)}%"></div></div></div>
+    <table class="card" style="margin-bottom:12px;"><thead><tr><th>Taille</th><th>Commandé</th><th>Produit</th><th>Reliquat</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#f0f0ee;font-weight:700;"><td>TOTAL</td><td>${tot}</td><td>${prod}</td><td>${Math.max(0,tot-prod)}</td></tr></tfoot></table>
+    ${c.obs?`<div style="background:#fffbe6;padding:10px 12px;border-radius:8px;border-left:3px solid #ef9f27;font-size:12px"><strong>Obs :</strong> ${c.obs}</div>`:''}`;
+  openModal('m-view');
+}
+
+function printCmd(){
+  const c=DB.commandes.find(x=>x.id===currentViewId); if(!c) return;
+  const cli=gCli(c.clientId),art=gArt(c.articleId),tot=totT(c.tailles),prod=totT(c.produit);
+  const sizes=(SZ[c.sztype]||SZ.standard).filter(sz=>(c.tailles[sz]||0)>0);
+  const rows=sizes.map(sz=>{ const cmd=c.tailles[sz]||0,pr=c.produit[sz]||0,rlq=Math.max(0,cmd-pr); return `<tr style="${rlq>0?'background:#fdf3e3':''}"><td>${sz}</td><td style="text-align:center">${cmd}</td><td style="text-align:center">${pr}</td><td style="text-align:center;color:${rlq>0?'#854f0b':'#3b6d11'};font-weight:600">${rlq}</td></tr>`; }).join('');
+  const w=window.open('','_blank','width=720,height=700');
+  w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>BON DE COMMANDE ${c.of}</title><style>body{font-family:Arial,sans-serif;font-size:12px;padding:28px;color:#111;max-width:700px;margin:0 auto;}.hd{display:flex;justify-content:space-between;border-bottom:2px solid #1a6fc4;padding-bottom:12px;margin-bottom:16px;}.logo{font-size:20px;font-weight:700;color:#1a6fc4;}.logo span{display:block;font-size:10px;color:#666;font-weight:400;}.of-n{font-size:20px;font-weight:700;color:#1a6fc4;text-align:right;}.ig{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}.ib{background:#f5f5f5;padding:10px;border-radius:6px;}.il{font-size:9px;text-transform:uppercase;color:#888;font-weight:700;margin-bottom:3px;}.iv{font-weight:600;font-size:13px;}.tb{background:#e8f4e8;padding:12px;border-radius:6px;text-align:center;margin-bottom:14px;}.tl{font-size:10px;text-transform:uppercase;color:#3b6d11;font-weight:700;margin-bottom:4px;}.tv{font-size:22px;font-weight:700;color:#3b6d11;}table{width:100%;border-collapse:collapse;}th{background:#1a6fc4;color:#fff;padding:8px;text-align:left;font-size:11px;}td{padding:8px;border-bottom:1px solid #eee;}tfoot tr{background:#f0f0ee;font-weight:700;}.ft{margin-top:28px;border-top:1px solid #ddd;padding-top:10px;display:flex;justify-content:space-between;font-size:10px;color:#aaa;}.sb{border-top:1px solid #ccc;margin-top:40px;padding-top:6px;font-size:10px;color:#888;text-align:center;width:200px;}</style></head><body>
+  <div class="hd"><div><div class="logo">✂ AtelierPro<span>Gestion des Ordres de Fabrication</span></div></div><div><div class="of-n">${c.of}</div><div style="font-size:11px;color:#666;text-align:right">Émis le ${c.date}</div></div></div>
+  <div class="ig"><div class="ib"><div class="il">Client</div><div class="iv">${cli.nom}</div><div style="font-size:11px;color:#666">${cli.code} — ${cli.tel||''} — ${cli.ville||''}</div></div><div class="ib"><div class="il">Article</div><div class="iv">${art.designation}</div><div style="font-size:11px;color:#666">${art.ref} — ${szName(c.sztype)}</div></div><div class="ib"><div class="il">Date commande</div><div class="iv">${c.date}</div></div><div class="ib"><div class="il">Date livraison</div><div class="iv">${c.livDate||'Non définie'}</div></div></div>
+  <div class="tb"><div class="tl">Montant total</div><div class="tv">${(tot*c.prix).toLocaleString('fr-DZ')} DA</div><div style="font-size:11px;color:#3b6d11;margin-top:2px">${tot} pcs × ${c.prix.toLocaleString('fr-DZ')} DA</div></div>
+  <table><thead><tr><th>Taille</th><th>Commandé</th><th>Produit</th><th>Reliquat</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>TOTAL</td><td style="text-align:center">${tot}</td><td style="text-align:center">${prod}</td><td style="text-align:center">${Math.max(0,tot-prod)}</td></tr></tfoot></table>
+  ${c.obs?`<div style="background:#fffbe6;padding:10px;border-radius:6px;border-left:3px solid #ef9f27;font-size:11px;margin-top:12px"><strong>Obs :</strong> ${c.obs}</div>`:''}
+  <div style="display:flex;justify-content:space-between;margin-top:36px;"><div class="sb">Signature responsable atelier</div><div class="sb">Signature client</div></div>
+  <div class="ft"><span>AtelierPro — ${new Date().toLocaleDateString('fr-DZ')}</span><span>${currentUser?currentUser.name:''}</span></div>
+  </body></html>`);
+  w.document.close(); w.focus(); setTimeout(()=>w.print(),500);
+}
+
+function exportAllPDF(){
+  const rows=DB.commandes.map(c=>{ const tot=totT(c.tailles),prod=totT(c.produit),p=tot>0?Math.round((prod/tot)*100):0,st=statut(c); const cl={'livré':'background:#eaf3de;color:#3b6d11','en cours':'background:#e6f1fb;color:#185fa5','en attente':'background:#f1efe8;color:#5f5e5a'}; return `<tr><td><strong>${c.of}</strong></td><td>${c.date}</td><td>${gCli(c.clientId).nom}</td><td>${gArt(c.articleId).designation}</td><td>${tot}</td><td>${prod}</td><td>${p}%</td><td><span style="padding:3px 8px;border-radius:99px;font-size:10px;font-weight:600;${cl[st]||''}">${st}</span></td><td style="font-weight:600">${(tot*c.prix).toLocaleString('fr-DZ')} DA</td></tr>`; }).join('');
+  const totalCA=DB.commandes.reduce((s,c)=>s+totT(c.produit)*c.prix,0);
+  const w=window.open('','_blank','width=1000,height=700');
+  w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Liste OF</title><style>body{font-family:Arial;font-size:11px;padding:20px;}.hd{display:flex;justify-content:space-between;border-bottom:2px solid #1a6fc4;padding-bottom:10px;margin-bottom:14px;}.logo{font-size:18px;font-weight:700;color:#1a6fc4;}.logo span{display:block;font-size:10px;color:#888;font-weight:400;}.sum{display:flex;gap:12px;margin-bottom:14px;}.sb{background:#f5f5f5;padding:10px;border-radius:6px;flex:1;text-align:center;}.sl{font-size:9px;text-transform:uppercase;color:#888;margin-bottom:3px;}.sv{font-size:16px;font-weight:700;}table{width:100%;border-collapse:collapse;}th{background:#1a6fc4;color:#fff;padding:7px 9px;text-align:left;font-size:10px;}td{padding:7px 9px;border-bottom:1px solid #eee;}tr:nth-child(even){background:#fafafa;}.tr{background:#e8f4e8!important;font-weight:700;}</style></head><body>
+  <div class="hd"><div><div class="logo">✂ AtelierPro<span>Gestion des Ordres de Fabrication</span></div></div><div style="text-align:right;font-size:10px;color:#888">Liste OF — ${new Date().toLocaleDateString('fr-DZ')}</div></div>
+  <div class="sum"><div class="sb"><div class="sl">Commandes</div><div class="sv">${DB.commandes.length}</div></div><div class="sb"><div class="sl">Pièces produites</div><div class="sv">${DB.commandes.reduce((s,c)=>s+totT(c.produit),0).toLocaleString()}</div></div><div class="sb"><div class="sl">CA total</div><div class="sv" style="color:#3b6d11">${totalCA.toLocaleString('fr-DZ')} DA</div></div></div>
+  <table><thead><tr><th>N° OF</th><th>Date</th><th>Client</th><th>Article</th><th>Total</th><th>Produit</th><th>Avanc.</th><th>Statut</th><th>Montant (DA)</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="tr"><td colspan="8" style="text-align:right;padding-right:16px">CA TOTAL</td><td>${totalCA.toLocaleString('fr-DZ')} DA</td></tr></tfoot></table>
+  </body></html>`);
+  w.document.close(); w.focus(); setTimeout(()=>w.print(),500);
+}
+
+// ===== PRODUCTION =====
+function renderProd(){
+  const f=document.getElementById('prod-f').value;
+  let cmds=DB.commandes;
+  if(f==='actif') cmds=cmds.filter(c=>statut(c)!=='livré');
+  const list=document.getElementById('prod-list');
+  if(!cmds.length){ list.innerHTML='<div class="empty">Aucune commande.</div>'; return; }
+  list.innerHTML=cmds.map(c=>{
+    const cli=gCli(c.clientId),art=gArt(c.articleId),tot=totT(c.tailles),prod=totT(c.produit),p=tot>0?Math.round((prod/tot)*100):0;
+    const sizes=(SZ[c.sztype]||SZ.standard).filter(sz=>(c.tailles[sz]||0)>0);
+    const items=sizes.map(sz=>{ const done=c.produit[sz]||0,rem=Math.max(0,(c.tailles[sz]||0)-done); const sid='v-'+c.id+'-'+sz.replace(/\s/g,'_'); return `<div class="pv-item"><span class="pv-lbl">${sz}</span><span style="font-size:12px;color:var(--green);font-weight:600">${done}<span style="color:var(--text3);font-weight:400">/${c.tailles[sz]}</span></span>${rem>0?`<input type="number" min="0" max="${rem}" placeholder="0" id="${sid}"><span style="font-size:10px;color:var(--amber)">reste ${rem}</span>`:'<span style="font-size:11px;color:var(--green)">✓</span>'}</div>`; }).join('');
+    const hasRem=sizes.some(sz=>Math.max(0,(c.tailles[sz]||0)-(c.produit[sz]||0))>0);
+    return `<div class="prod-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;"><div><div style="font-weight:600;font-size:14px">${c.of} — ${art.designation}</div><div style="font-size:11px;color:var(--text2);margin-top:3px">${cli.nom} | Livraison : ${c.livDate||'—'}${c.obs?' | '+c.obs:''}</div></div><div style="text-align:right">${bdg(statut(c))}<div style="font-size:11px;color:var(--text2);margin-top:3px">${prod}/${tot} pcs (${p}%)</div></div></div><div class="prog" style="height:8px;margin-bottom:12px"><div class="pf ${pfCl(p)}" style="width:${p}%"></div></div><div class="pv-wrap">${items}</div>${hasRem?`<div style="margin-top:12px"><button class="btn btn-primary btn-sm" onclick="validerProd(${c.id})">✓ Valider la production</button></div>`:'<div style="margin-top:8px;font-size:11px;color:var(--green);font-weight:600">✓ Entièrement produite</div>'}</div>`;
+  }).join('');
+}
+
+function validerProd(id){
+  const c=DB.commandes.find(x=>x.id===id); if(!c) return;
+  let changed=false;
+  const sizes=SZ[c.sztype]||SZ.standard;
+  sizes.forEach(sz=>{ const inp=document.getElementById('v-'+id+'-'+sz.replace(/\s/g,'_')); if(inp){ const v=parseInt(inp.value)||0; if(v>0){ const rem=Math.max(0,(c.tailles[sz]||0)-(c.produit[sz]||0)); c.produit[sz]=(c.produit[sz]||0)+Math.min(v,rem); changed=true; } } });
+  if(changed){ saveDB(DB); renderProd(); renderDashboard(); }
+}
+
+// ===== RELIQUATS =====
+function renderReliquats(){
+  const rows=[];
+  DB.commandes.forEach(c=>{ const cli=gCli(c.clientId),art=gArt(c.articleId); const sizes=SZ[c.sztype]||SZ.standard; sizes.forEach(sz=>{ const cmd=c.tailles[sz]||0,prod=c.produit[sz]||0,rlq=cmd-prod; if(cmd>0) rows.push(`<tr class="${rlq>0?'rq-row':''}"><td><strong>${c.of}</strong></td><td>${cli.nom}</td><td>${art.designation}</td><td><strong>${sz}</strong></td><td>${cmd}</td><td>${prod}</td><td>${rlq>0?'<span class="badge b-amber">'+rlq+'</span>':'<span class="badge b-green">0</span>'}</td><td>${bdg(rlq>0?'reliquat':'livré')}</td></tr>`); }); });
+  document.getElementById('rlq-tbl').innerHTML=rows.length?rows.join(''):'<tr><td colspan="8" class="empty">Aucun reliquat ✓</td></tr>';
+}
+
+function printReliquats(){
+  const rows=[];
+  DB.commandes.forEach(c=>{ const cli=gCli(c.clientId),art=gArt(c.articleId); const sizes=SZ[c.sztype]||SZ.standard; sizes.filter(sz=>(c.tailles[sz]||0)-(c.produit[sz]||0)>0).forEach(sz=>{ const rlq=(c.tailles[sz]||0)-(c.produit[sz]||0); rows.push(`<tr><td>${c.of}</td><td>${cli.nom}</td><td>${art.designation}</td><td>${sz}</td><td>${c.tailles[sz]}</td><td>${c.produit[sz]||0}</td><td style="color:#854f0b;font-weight:700">${rlq}</td></tr>`); }); });
+  const w=window.open('','_blank','width=800,height=600');
+  w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Reliquats</title><style>body{font-family:Arial;font-size:11px;padding:20px;}h2{color:#854f0b;margin-bottom:12px;}table{width:100%;border-collapse:collapse;}th{background:#854f0b;color:#fff;padding:7px 10px;text-align:left;}td{padding:7px 10px;border-bottom:1px solid #eee;background:#fdf3e3;}tr:nth-child(even) td{background:#faeeda;}</style></head><body><h2>Reliquats à produire — ${new Date().toLocaleDateString('fr-DZ')}</h2><table><thead><tr><th>N° OF</th><th>Client</th><th>Article</th><th>Taille</th><th>Commandé</th><th>Produit</th><th>Reliquat</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="7" style="text-align:center;background:#fff">Aucun reliquat</td></tr>'}</tbody></table></body></html>`);
+  w.document.close(); w.focus(); setTimeout(()=>w.print(),400);
+}
+
+// ===== ARTICLES =====
+function clearArt(){ ['a-ref','a-des','a-prix'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; }); refreshSzTabs(); }
+function saveArt(){
+  const ref=document.getElementById('a-ref').value.trim(),designation=document.getElementById('a-des').value.trim();
+  if(!ref||!designation){ alert('Référence et désignation obligatoires.'); return; }
+  DB.articles.push({id:DB.nextId.art++,ref,designation,categorie:document.getElementById('a-cat').value,prix:parseFloat(document.getElementById('a-prix').value)||0,sztype:document.getElementById('a-szt').value});
+  saveDB(DB); closeModal('m-art'); renderArticles();
+}
+function renderArticles(){
+  document.getElementById('art-tbl').innerHTML=DB.articles.map(a=>`<tr><td><strong>${a.ref}</strong></td><td>${a.designation}</td><td><span class="badge b-gray">${a.categorie}</span></td><td><span class="badge b-blue">${szName(a.sztype)}</span></td><td>${a.prix.toLocaleString('fr-DZ')} DA</td><td><button class="btn btn-sm btn-danger" onclick="delArt(${a.id})">✕</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Aucun article</td></tr>';
+}
+function delArt(id){ customConfirm('Supprimer cet article ?',()=>{ DB.articles=DB.articles.filter(a=>a.id!==id); saveDB(DB); renderArticles(); }); }
+
+// ===== CLIENTS =====
+function clearCli(){ ['c-code','c-nom','c-tel','c-ville','c-wilaya','c-adr'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; }); }
+function saveCli(){
+  const code=document.getElementById('c-code').value.trim(),nom=document.getElementById('c-nom').value.trim();
+  if(!code||!nom){ alert('Code et nom obligatoires.'); return; }
+  DB.clients.push({id:DB.nextId.cli++,code,nom,tel:document.getElementById('c-tel').value,ville:document.getElementById('c-ville').value,wilaya:document.getElementById('c-wilaya').value,adr:document.getElementById('c-adr').value});
+  saveDB(DB); closeModal('m-cli'); renderClients();
+}
+function renderClients(){
+  document.getElementById('cli-tbl').innerHTML=DB.clients.map(c=>{ const cmds=DB.commandes.filter(x=>x.clientId===c.id),ca=cmds.reduce((s,x)=>s+totT(x.produit)*x.prix,0); return `<tr><td><strong>${c.code}</strong></td><td>${c.nom}</td><td>${c.tel||'—'}</td><td>${c.ville||'—'}</td><td>${c.wilaya||'—'}</td><td><span class="badge b-blue">${cmds.length}</span></td><td>${ca.toLocaleString('fr-DZ')} DA</td><td><button class="btn btn-sm btn-danger" onclick="delCli(${c.id})">✕</button></td></tr>`; }).join('')||'<tr><td colspan="8" class="empty">Aucun client</td></tr>';
+}
+function delCli(id){ customConfirm('Supprimer ce client ?',()=>{ DB.clients=DB.clients.filter(c=>c.id!==id); saveDB(DB); renderClients(); }); }
+
+// ===== ANALYSE =====
+function renderAnalyse(){
+  const per=document.getElementById('an-per').value,grp=document.getElementById('an-grp').value,now=new Date();
+  let cmds=DB.commandes;
+  if(per!=='all'){ const cut=new Date(now.getFullYear(),now.getMonth()-parseInt(per)+1,1); cmds=cmds.filter(c=>new Date(c.date)>=cut); }
+  const totalCA=cmds.reduce((s,c)=>s+totT(c.produit)*c.prix,0),totalPcs=cmds.reduce((s,c)=>s+totT(c.produit),0),totalRlq=cmds.reduce((s,c)=>s+Object.keys(c.tailles).reduce((r,sz)=>r+Math.max(0,(c.tailles[sz]||0)-(c.produit[sz]||0)),0),0),cmdLiv=cmds.filter(c=>statut(c)==='livré').length;
+  document.getElementById('an-stats').innerHTML=`<div class="stat-card"><div class="stat-label">CA total</div><div class="stat-val sv-green">${(totalCA/1000).toFixed(1)}k DA</div></div><div class="stat-card"><div class="stat-label">Commandes</div><div class="stat-val sv-blue">${cmds.length}</div><div class="stat-sub">${cmdLiv} livrées</div></div><div class="stat-card"><div class="stat-label">Pièces produites</div><div class="stat-val">${totalPcs.toLocaleString()}</div></div><div class="stat-card"><div class="stat-label">Reliquats</div><div class="stat-val sv-amber">${totalRlq.toLocaleString()}</div></div>`;
+  let grouped={};
+  cmds.forEach(c=>{ let key; if(grp==='mois'){ const d=new Date(c.date); key=d.toLocaleDateString('fr-DZ',{month:'short',year:'2-digit'}); } else if(grp==='client') key=gCli(c.clientId).nom; else key=gArt(c.articleId).designation; if(!grouped[key]) grouped[key]={ca:0,n:0,pcs:0,rlq:0}; grouped[key].ca+=totT(c.produit)*c.prix; grouped[key].n++; grouped[key].pcs+=totT(c.produit); grouped[key].rlq+=Object.keys(c.tailles).reduce((r,sz)=>r+Math.max(0,(c.tailles[sz]||0)-(c.produit[sz]||0)),0); });
+  const entries=Object.entries(grouped).sort((a,b)=>b[1].ca-a[1].ca);
+  const colNames={mois:'Période',client:'Client',article:'Article'};
+  document.getElementById('an-c1').textContent=colNames[grp];
+  document.getElementById('an-t-title').textContent='Détail par '+(grp==='mois'?'période':grp);
+  document.getElementById('an-ch-title').textContent='CA par '+(grp==='mois'?'période':grp);
+  document.getElementById('an-tbl').innerHTML=entries.map(([k,v])=>`<tr><td>${k}</td><td><strong>${v.ca.toLocaleString('fr-DZ')} DA</strong></td><td>${v.n}</td><td>${v.pcs.toLocaleString()}</td><td>${v.rlq>0?'<span class="badge b-amber">'+v.rlq+'</span>':'<span class="badge b-green">0</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Aucune donnée</td></tr>';
+  const top=entries.slice(0,8),mx=Math.max(...top.map(e=>e[1].ca),1);
+  document.getElementById('an-chart').innerHTML=top.map(([k,v])=>{ const p=Math.round((v.ca/mx)*100); return `<div class="bar-col"><div style="font-size:10px;font-weight:600;color:var(--text2)">${v.ca>0?(v.ca/1000).toFixed(0)+'k':''}</div><div class="bar" style="height:${p}%"></div></div>`; }).join('');
+  document.getElementById('an-lbl').innerHTML=top.map(([k])=>`<span style="font-size:9px;color:var(--text3);flex:1;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:60px" title="${k}">${k}</span>`).join('');
+}
+
+function printAnalyse(){
+  const per=document.getElementById('an-per').value,grp=document.getElementById('an-grp').value,now=new Date();
+  let cmds=DB.commandes;
+  if(per!=='all'){ const cut=new Date(now.getFullYear(),now.getMonth()-parseInt(per)+1,1); cmds=cmds.filter(c=>new Date(c.date)>=cut); }
+  const totalCA=cmds.reduce((s,c)=>s+totT(c.produit)*c.prix,0);
+  let grouped={};
+  cmds.forEach(c=>{ let key; if(grp==='mois'){ const d=new Date(c.date); key=d.toLocaleDateString('fr-DZ',{month:'long',year:'numeric'}); } else if(grp==='client') key=gCli(c.clientId).nom; else key=gArt(c.articleId).designation; if(!grouped[key]) grouped[key]={ca:0,n:0,pcs:0,rlq:0}; grouped[key].ca+=totT(c.produit)*c.prix; grouped[key].n++; grouped[key].pcs+=totT(c.produit); grouped[key].rlq+=Object.keys(c.tailles).reduce((r,sz)=>r+Math.max(0,(c.tailles[sz]||0)-(c.produit[sz]||0)),0); });
+  const entries=Object.entries(grouped).sort((a,b)=>b[1].ca-a[1].ca);
+  const colNames={mois:'Période',client:'Client',article:'Article'};
+  const rows=entries.map(([k,v])=>`<tr><td>${k}</td><td style="font-weight:700;color:#3b6d11">${v.ca.toLocaleString('fr-DZ')} DA</td><td style="text-align:center">${v.n}</td><td style="text-align:center">${v.pcs.toLocaleString()}</td><td style="text-align:center;color:${v.rlq>0?'#854f0b':'#3b6d11'};font-weight:600">${v.rlq}</td></tr>`).join('');
+  const w=window.open('','_blank','width=700,height=600');
+  w.document.write(`<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Analyse CA</title><style>body{font-family:Arial;font-size:11px;padding:20px;}h2{color:#1a6fc4;margin-bottom:4px;}p{color:#888;font-size:10px;margin-bottom:14px;}table{width:100%;border-collapse:collapse;}th{background:#1a6fc4;color:#fff;padding:8px 10px;text-align:left;}td{padding:7px 10px;border-bottom:1px solid #eee;}tr:nth-child(even){background:#f9f9f7;}.tot{background:#e8f4e8;font-weight:700;}</style></head><body><h2>Analyse CA — par ${colNames[grp]||grp}</h2><p>Période : ${per==='all'?"Tout l'historique":per+' derniers mois'} | ${now.toLocaleDateString('fr-DZ')}</p><table><thead><tr><th>${colNames[grp]||'Période'}</th><th>CA (DA)</th><th>Commandes</th><th>Pièces</th><th>Reliquats</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="tot"><td>TOTAL</td><td>${totalCA.toLocaleString('fr-DZ')} DA</td><td>${cmds.length}</td><td>${cmds.reduce((s,c)=>s+totT(c.produit),0).toLocaleString()}</td><td>—</td></tr></tfoot></table></body></html>`);
+  w.document.close(); w.focus(); setTimeout(()=>w.print(),400);
+}
+
+// ===== PARAMETRES =====
+function renderParametres(){
+  const keys=Object.keys(SZ),defaults=['standard','enfant','numerique','mesure'];
+  document.getElementById('sz-groups-list').innerHTML=keys.map(k=>{ const sizes=SZ[k],isDefault=defaults.includes(k); return `<div style="background:var(--bg3);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;"><div><span style="font-weight:600">${szName(k)}</span> ${isDefault?'<span class="badge b-blue" style="margin-left:6px">Système</span>':'<span class="badge b-green" style="margin-left:6px">Personnalisé</span>'} <span style="font-size:11px;color:var(--text2);margin-left:6px">${sizes.length} taille(s)</span></div><div style="display:flex;gap:6px;"><button class="btn btn-sm" onclick="editGroup('${k}')">✏️ Modifier</button>${!isDefault?`<button class="btn btn-sm btn-danger" onclick="delGroup('${k}')">✕</button>`:''}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;">${sizes.map(sz=>`<span style="background:#fff;border:1px solid var(--border2);border-radius:99px;padding:3px 12px;font-size:12px;font-weight:600;">${sz}</span>`).join('')}</div><div id="sz-edit-${k}"></div></div>`; }).join('');
+  const hasFb = !!getFbConfig();
+  document.getElementById('cloud-status-box').innerHTML = hasFb
+    ? `<div style="display:flex;align-items:center;gap:10px;background:var(--green-bg);border-radius:var(--radius);padding:12px 14px;"><div style="width:10px;height:10px;border-radius:50%;background:#639922;flex-shrink:0;"></div><div style="font-size:12px;color:var(--green)"><strong>Firebase connecté</strong><br><span style="font-size:11px">Les données sont synchronisées en temps réel entre tous vos appareils.</span></div></div>`
+    : `<div style="display:flex;align-items:center;gap:10px;background:var(--bg3);border-radius:var(--radius);padding:12px 14px;"><div style="width:10px;height:10px;border-radius:50%;background:#ccc;flex-shrink:0;"></div><div style="font-size:12px;color:var(--text2)"><strong>Mode local uniquement</strong><br><span style="font-size:11px">Données stockées dans ce navigateur. Configurez Firebase pour synchroniser entre appareils.</span></div></div>`;
+}
+
+function editGroup(key){
+  const div=document.getElementById('sz-edit-'+key);
+  if(div.innerHTML!==''){ div.innerHTML=''; return; }
+  const sizes=[...SZ[key]];
+  const renderChips=()=>{ return sizes.map((sz,i)=>`<div style="display:flex;align-items:center;gap:3px;background:var(--accent-light);border:1px solid #b5d4f4;border-radius:99px;padding:3px 4px 3px 10px;font-size:12px;font-weight:600;color:var(--accent);"><span>${sz}</span><button onclick="rmChip('${key}',${i})" style="background:none;border:none;cursor:pointer;color:var(--accent);font-size:14px;line-height:1;padding:0 3px;">×</button></div>`).join(''); };
+  window['_editSizes_'+key] = sizes;
+  div.innerHTML=`<div style="background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-top:10px;"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;" id="chips-${key}">${renderChips()}</div><div style="display:flex;gap:8px;margin-bottom:10px;"><input type="text" id="sz-new-${key}" placeholder="Nouvelle taille..." style="flex:1;padding:7px 10px;border:1px solid var(--border2);border-radius:var(--radius);font-size:12px;font-family:inherit;" onkeydown="if(event.key==='Enter')addChip('${key}')"><button class="btn btn-sm btn-primary" onclick="addChip('${key}')">+ Ajouter</button></div><div style="display:flex;gap:8px;"><button class="btn btn-sm btn-primary" onclick="saveGrpEdit('${key}')">💾 Sauvegarder</button><button class="btn btn-sm" onclick="document.getElementById('sz-edit-${key}').innerHTML=''">Annuler</button></div></div>`;
+}
+
+function rmChip(key,idx){
+  const sizes=window['_editSizes_'+key]; sizes.splice(idx,1);
+  const chips=document.getElementById('chips-'+key);
+  if(chips) chips.innerHTML=sizes.map((sz,i)=>`<div style="display:flex;align-items:center;gap:3px;background:var(--accent-light);border:1px solid #b5d4f4;border-radius:99px;padding:3px 4px 3px 10px;font-size:12px;font-weight:600;color:var(--accent);"><span>${sz}</span><button onclick="rmChip('${key}',${i})" style="background:none;border:none;cursor:pointer;color:var(--accent);font-size:14px;line-height:1;padding:0 3px;">×</button></div>`).join('');
+}
+function addChip(key){
+  const inp=document.getElementById('sz-new-'+key); const val=inp.value.trim(); if(!val) return;
+  const sizes=window['_editSizes_'+key];
+  if(sizes.includes(val)){ alert('Cette taille existe déjà.'); return; }
+  sizes.push(val); inp.value='';
+  const chips=document.getElementById('chips-'+key);
+  if(chips) chips.innerHTML=sizes.map((sz,i)=>`<div style="display:flex;align-items:center;gap:3px;background:var(--accent-light);border:1px solid #b5d4f4;border-radius:99px;padding:3px 4px 3px 10px;font-size:12px;font-weight:600;color:var(--accent);"><span>${sz}</span><button onclick="rmChip('${key}',${i})" style="background:none;border:none;cursor:pointer;color:var(--accent);font-size:14px;line-height:1;padding:0 3px;">×</button></div>`).join('');
+}
+function saveGrpEdit(key){
+  const sizes=window['_editSizes_'+key]; if(!sizes||sizes.length===0){ alert('Au moins une taille requise.'); return; }
+  SZ[key]=[...sizes]; saveSZ(SZ);
+  document.getElementById('sz-edit-'+key).innerHTML='';
+  renderParametres(); refreshSzTabs();
+}
+function openAddGroup(){ document.getElementById('grp-nom').value=''; document.getElementById('grp-tailles').value=''; openModal('m-grp'); }
+function saveGroup(){
+  const nom=document.getElementById('grp-nom').value.trim().toLowerCase().replace(/\s+/g,'_');
+  const taillesRaw=document.getElementById('grp-tailles').value;
+  if(!nom){ alert('Nom du groupe obligatoire.'); return; }
+  const tailles=taillesRaw.split(',').map(t=>t.trim()).filter(t=>t.length>0);
+  if(tailles.length===0){ alert('Ajoutez au moins une taille.'); return; }
+  SZ[nom]=tailles; saveSZ(SZ); closeModal('m-grp'); renderParametres(); refreshSzTabs();
+}
+function delGroup(key){ customConfirm('Supprimer le groupe "'+szName(key)+'" ?',()=>{ delete SZ[key]; saveSZ(SZ); renderParametres(); refreshSzTabs(); }); }
+
+// ===== BACKUP JSON =====
+function exportJSON(){
+  const blob=new Blob([JSON.stringify({...DB,_szConfig:SZ},null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='AtelierPro_backup_'+new Date().toISOString().split('T')[0]+'.json'; a.click();
+}
+function importJSON(e){
+  const file=e.target.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=ev=>{ try{
+    const d=JSON.parse(ev.target.result);
+    if(d.articles&&d.clients&&d.commandes){ 
+      if(d._szConfig){ SZ=d._szConfig; saveSZ(SZ); }
+      const {_szConfig,...dbData}=d; DB=dbData; saveDB(DB); renderDashboard();
+      alert('✅ Import réussi — '+d.commandes.length+' commandes chargées.');
+    } else alert('⚠️ Fichier non valide.');
+  }catch(err){ alert('Erreur import : '+err.message); }};
+  r.readAsText(file); e.target.value='';
+}
+
+// ===== INIT =====
+window.addEventListener('DOMContentLoaded', async ()=>{
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }
+  const fbConfig=getFbConfig();
+  const fbSkip=localStorage.getItem('fb_skip');
+  if(fbConfig){
+    try{
+      const result=await initFirebase(fbConfig);
+      if(result.ok){
+        await loadFromFirestore();
+        setupRealtimeSync();
+      } else { DB=getDB(); setSyncStatus('err','⚠ Hors ligne'); }
+    }catch(e){ DB=getDB(); }
+    document.getElementById('login-screen').style.display='flex';
+  } else if(fbSkip){
+    DB=getDB(); setSyncStatus('','💾 Local');
+    document.getElementById('login-screen').style.display='flex';
+  } else {
+    document.getElementById('setup-screen').style.display='flex';
+  }
+});
+
+window.addEventListener('resize',()=>{
+  const mn=document.querySelector('.mobile-nav');
+  if(mn) mn.style.display=window.innerWidth<=860&&currentUser?'flex':'none';
+});
+</script>
+</body>
+</html>
